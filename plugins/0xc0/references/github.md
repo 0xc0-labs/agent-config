@@ -8,7 +8,7 @@ says when; this says how.
 GitHub's "relates to", besides parent and "blocked by". `gh` has no flag for
 it yet: each issue's ID, one call each, then the mutation with both as
 printed. Plain calls: in a worktree, Claude Code refuses them wrapped in a
-shell function, as too complex to verify (claude-config#54).
+shell function, as too complex to verify (agent-config#54).
 
 ```sh
 gh issue view <n> -R 0xc0-labs/<repo> --json id -q .id
