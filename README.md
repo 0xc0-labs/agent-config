@@ -1,4 +1,4 @@
-# claude-config
+# agent-config
 
 Claude Code marketplace and plugin for the `0xc0-labs` organization.
 
@@ -21,7 +21,7 @@ Which repos enable it, and why each sets `autoUpdate`, is the workspace's
 {
   "extraKnownMarketplaces": {
     "0xc0-labs": {
-      "source": { "source": "github", "repo": "0xc0-labs/claude-config" },
+      "source": { "source": "github", "repo": "0xc0-labs/agent-config" },
       "autoUpdate": true
     }
   },
@@ -33,7 +33,7 @@ That declares and enables the plugin but does not install it. Once per
 machine, from the workspace:
 
 ```bash
-claude plugin marketplace add 0xc0-labs/claude-config
+claude plugin marketplace add 0xc0-labs/agent-config
 claude plugin install 0xc0@0xc0-labs --scope project
 ```
 
@@ -86,12 +86,12 @@ Claude Code replaces a bare `$1`, `$2`… in a `SKILL.md` with words of the
 skill's arguments, so a snippet braces them, `"${1}"`, or uses a named
 variable. A session's shell can be zsh, where arrays start at 1 and
 `mapfile` does not exist, so no snippet uses one. In a worktree, Claude Code
-refuses a command that runs git inside `$(…)` (claude-config#54), so no
+refuses a command that runs git inside `$(…)` (agent-config#54), so no
 snippet does: plain calls, and the session decides from what they print.
 `hooks/tests/skills.sh` fails on any of the three, in the references too: a
 reference is read, not expanded, but its snippets run in the same shell.
 Nor does `work-issue` pass `gh` a title, a body or a comment on the command
-line: there too, a text that names git is refused (claude-config#56), so it
+line: there too, a text that names git is refused (agent-config#56), so it
 goes in a file.
 
 ## The `software-architecture` plugin
@@ -137,7 +137,7 @@ marketplace's `autoUpdate`.
   A session the workspace's autopilot starts carries `OXC0_AUTOPILOT=1`
   (workspace#130) and gets no board: `work-issue` reads its issue and that
   issue's status itself, and with one session per issue, a whole read for
-  each spent GitHub's hourly quota (claude-config#71). `board.sh` reads
+  each spent GitHub's hourly quota (agent-config#71). `board.sh` reads
   nothing then and prints one line saying so.
   `tests/board.sh` checks it against a stand-in `gh`.
 - `no-apply.sh` — blocks `tofu/terraform apply|destroy`, and `ansible-playbook`
@@ -157,7 +157,7 @@ marketplace's `autoUpdate`.
 
 Two more scripts sit beside them, but the plugin does not register them:
 Claude Code creates a `claude -w` worktree before it loads plugins' hooks,
-so a plugin's `WorktreeCreate` never runs for it (claude-config#52). The
+so a plugin's `WorktreeCreate` never runs for it (agent-config#52). The
 workspace's autopilot declares both through `--settings` (workspace#105),
 from the workspace's own checkout of this repo:
 

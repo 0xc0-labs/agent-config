@@ -22,7 +22,7 @@ The session is named after its repo, as the workspace's `AGENTS.md` says
 (Sessions). Its shell can be zsh, where arrays start at 1: the snippets here
 use none, and neither does one written on the spot. In a worktree, Claude
 Code refuses a command that runs git inside `$(…)`, unable to tell that it
-stays in the worktree (claude-config#54): the snippets here are plain
+stays in the worktree (agent-config#54): the snippets here are plain
 calls, the session
 decides from what they print, and it carries a value from one call to the
 next as written, `<branch>` or `<before>`, since no shell variable outlives
@@ -551,7 +551,7 @@ has not ended: it prints no last line until it does.
 
 In a worktree, Claude Code refuses a `gh` command whose title or body names
 git, on the command line or in a heredoc, unable to tell that gh runs none
-(claude-config#56). So a title, a body or a comment never goes on the command
+(agent-config#56). So a title, a body or a comment never goes on the command
 line, wherever the session runs: it writes the text into its scratch
 directory with its file tool, not with a heredoc, `echo` or `printf`, which
 put it back there, and the command names only the file.
