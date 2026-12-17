@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The rule: the workspace's CLAUDE.md, Branches and pull requests.
+# The rule: the workspace's AGENTS.md, Branches and pull requests.
 set -uo pipefail
 
 cmd="$(jq -r '.tool_input.command // ""')"

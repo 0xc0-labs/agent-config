@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The rule: the workspace's CLAUDE.md, Commits.
+# The rule: the workspace's AGENTS.md, Commits.
 set -uo pipefail
 
 cmd="$(jq -r '.tool_input.command // ""')"

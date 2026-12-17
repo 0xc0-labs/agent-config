@@ -15,7 +15,7 @@ agent-skills                   Addy Osmani's plugin, served from its own repo, p
 ## Installing
 
 Which repos enable it, and why each sets `autoUpdate`, is the workspace's
-`CLAUDE.md` (Claude Code plugins). In the repo's `.claude/settings.json`:
+`AGENTS.md` (Claude Code plugins). In the repo's `.claude/settings.json`:
 
 ```json
 {
@@ -50,7 +50,7 @@ Then start a new session: plugins load at startup.
 They live in the plugin, not in a single repo, because they apply in all of
 them: secrets show up everywhere, and every repo works the same way (the
 workspace's `docs/design/how-we-work.md`). A repo's session, named as the
-workspace's `CLAUDE.md` says (Sessions), starts working with
+workspace's `AGENTS.md` says (Sessions), starts working with
 `claude -n <name> "/0xc0:work-issue"`. The workspace's autopilot, which the
 orchestrator starts once it sets a repo's issues Ready, starts one fresh
 session per issue, in its own worktree,
@@ -169,7 +169,7 @@ from the workspace's own checkout of this repo:
   (workspace#103). It fetches origin and adds the worktree detached at
   `origin/main`; `work-issue` creates or checks out the branch. It refuses a
   name that is not `[a-z0-9][a-z0-9._-]*`, and a repo not directly under a
-  workspace that carries `CLAUDE.md`, the workspace itself included.
+  workspace that carries `AGENTS.md`, the workspace itself included.
 - `worktree-remove.sh` — `WorktreeRemove`: removes that worktree and prunes,
   never the primary clone. Claude Code leaves a hook-made worktree's branch
   behind, so it deletes the branch too, but only when origin holds all of
@@ -189,7 +189,7 @@ touches the hooks, the skills or the references.
 The plugin's version lives in `plugins/0xc0/.claude-plugin/plugin.json`
 alone: the marketplace entry declares none, since Claude Code takes
 `plugin.json`'s over it without warning. Every change under `plugins/0xc0/`
-bumps it (the workspace's `CLAUDE.md`, Claude Code plugins), and the
+bumps it (the workspace's `AGENTS.md`, Claude Code plugins), and the
 `plugin-version` workflow fails a PR that does not.
 
 ## Validate

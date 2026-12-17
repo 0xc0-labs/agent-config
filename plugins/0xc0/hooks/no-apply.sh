@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The rule: the workspace's CLAUDE.md, Rules that apply in every repo.
+# The rule: the workspace's AGENTS.md, Rules that apply in every repo.
 set -uo pipefail
 
 cmd="$(jq -r '.tool_input.command // ""')"

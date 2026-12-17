@@ -13,7 +13,7 @@ refuse() { echo "worktree-create: $*" >&2; exit 1; }
 [[ "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || refuse "name '$name' is not [a-z0-9][a-z0-9._-]*"
 repo="$(git -C "$from" rev-parse --show-toplevel 2>/dev/null)" || refuse "$from is not in a git repo"
 workspace="$(dirname "$repo")"
-[ -f "$workspace/CLAUDE.md" ] || refuse "$repo is not directly under a workspace that carries CLAUDE.md"
+[ -f "$workspace/AGENTS.md" ] || refuse "$repo is not directly under a workspace that carries AGENTS.md"
 path="$workspace/.worktrees/$name"
 
 git -C "$repo" fetch --quiet origin >&2 || refuse "git fetch origin failed in $repo"

@@ -19,7 +19,7 @@ written out one by one, or go in one request (step 2).
 ## 1. Plan
 
 Plan mode first. For every repo: what changes and why, what it needs from
-another repo, and the order. The dependency order is `CLAUDE.md`'s:
+another repo, and the order. The dependency order is `AGENTS.md`'s:
 `.github` → `infrastructure` → `gitops` → `vault` → the applications; a
 downstream change waits until the upstream one is applied. Two repos that
 would get the same outcome, or a contract that would say "as in `<repo>`",
@@ -58,7 +58,7 @@ everything, quoted, not linked**:
 ```
 
 A change that touches a repo's `.claude/` is the operator's to commit (the
-workspace's `CLAUDE.md`, Claude Code plugins), and its contract says so from
+workspace's `AGENTS.md`, Claude Code plugins), and its contract says so from
 the start. Its Operator steps:
 
 ```markdown
@@ -147,7 +147,7 @@ gh project item-edit 1 --owner 0xc0-labs --url <issue-url> --field Status --valu
 
 **A repo**: once its issues are Ready, the orchestrator starts its
 autopilot, from the workspace's root, with the repo's directory as the
-workspace's `CLAUDE.md` lists it (`gitops`, `offby1.cc`, `.github`;
+workspace's `AGENTS.md` lists it (`gitops`, `offby1.cc`, `.github`;
 workspace#107):
 
 ```sh
@@ -169,7 +169,7 @@ carries:
 
 - the issue's URL: its contract, as a repo session's issue is;
 - the branch, created from the fetched `origin/main`;
-- that it works up to a **draft** PR by the workspace's `CLAUDE.md`, and
+- that it works up to a **draft** PR by the workspace's `AGENTS.md`, and
   reports back the PR, its checks, and what it did not do;
 - that in a worktree, Claude Code refuses git inside `$(…)`, and a `gh`
   title, body or comment that names git: plain calls, and the text from a
@@ -201,7 +201,7 @@ and its questions. One the autopilot started has ended by then.
   again: messages remain for that, and carry pointers, never approvals.
   One that ended left its issue Blocked: set it Ready again and start its
   autopilot (step 4), and the next session reads the answer in the issue.
-  A session is named after its repo, as the workspace's `CLAUDE.md` says
+  A session is named after its repo, as the workspace's `AGENTS.md` says
   (Sessions), `<name>-<n>` when the autopilot started it; Herdr allows only
   `[a-z][a-z0-9_-]`:
 
@@ -318,7 +318,7 @@ lists the sub-issues and their PRs.
 ## Shared code
 
 Code two repos need alike lives once, as a package of `0xc0-labs/packages`
-(the workspace's `CLAUDE.md`); when to extract one is the rule in the
+(the workspace's `AGENTS.md`); when to extract one is the rule in the
 workspace's `docs/design/delivery.md` (workspace#121). The orchestrator
 weighs it when:
 

@@ -24,7 +24,7 @@ remove() {  # remove <worktree path>
 }
 
 git init -q --bare -b main "$tmp/origin.git"
-mkdir -p "$tmp/ws" && touch "$tmp/ws/CLAUDE.md"
+mkdir -p "$tmp/ws" && touch "$tmp/ws/AGENTS.md"
 git clone -q "$tmp/origin.git" "$tmp/ws/gitops" 2>/dev/null
 git -C "$tmp/ws/gitops" symbolic-ref HEAD refs/heads/main
 commit "$tmp/ws/gitops" one && git -C "$tmp/ws/gitops" push -q origin main
