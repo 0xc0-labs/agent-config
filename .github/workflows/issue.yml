@@ -1,4 +1,4 @@
-# The rule: the workspace's CLAUDE.md, Tracking.
+# The rule: the workspace's AGENTS.md, Tracking.
 name: issue
 
 on:

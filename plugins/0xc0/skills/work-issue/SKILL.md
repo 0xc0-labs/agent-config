@@ -18,7 +18,7 @@ autopilot's `WorktreeCreate` hook (the plugin's `worktree-create.sh`) places
 beside the repo, at `<workspace>/.worktrees/<name>`, detached at the fetched
 `origin/main`. Step 1 says what changes there.
 
-The session is named after its repo, as the workspace's `CLAUDE.md` says
+The session is named after its repo, as the workspace's `AGENTS.md` says
 (Sessions). Its shell can be zsh, where arrays start at 1: the snippets here
 use none, and neither does one written on the spot. In a worktree, Claude
 Code refuses a command that runs git inside `$(…)`, unable to tell that it
@@ -33,7 +33,7 @@ below).
 ## 1. Which repo, which issue
 
 First the checkout. A session reads this repo's `.claude/settings.json`,
-`CLAUDE.md` and skills from the working tree when it starts, so a checkout
+`AGENTS.md` and skills from the working tree when it starts, so a checkout
 left on a merged PR's branch runs it on a stale copy. Every time this step
 runs (at the session's start, at each `/0xc0:work-issue`, when a message
 wakes it, news of its own PR merged included, and from step 7), before the
@@ -83,7 +83,7 @@ Then where it landed, and what changed since `<before>`:
 
 ```sh
 git rev-parse --short HEAD
-git diff --name-only <before> HEAD -- .claude/settings.json CLAUDE.md
+git diff --name-only <before> HEAD -- .claude/settings.json AGENTS.md
 ```
 
 It says one of:
@@ -96,7 +96,7 @@ It says one of:
 - **on main**, `on main at <short>, changed since <branch>: <files>`, or
   **worktree at origin/main**, `worktree at origin/main <short>, changed:
   <files>`: when `.claude/settings.json` is among the changed, it says that
-  a restart, or `/reload-plugins`, picks it up; when `CLAUDE.md` is, it
+  a restart, or `/reload-plugins`, picks it up; when `AGENTS.md` is, it
   reads it again. In a worktree, step 4 creates the branch from there.
 - **main not updated**, or **worktree not moved**: a local `main` that
   diverged, or a switch git refused. It reports git's message and stops.
@@ -198,7 +198,7 @@ GitHub, below), move it to Blocked, report (step 6), and stop (step 7).
   `spec/<feature>.md`, whatever the issue's type, a Feature included: the
   first commit is the change itself. The spec rule below applies only
   where agent-skills is enabled.
-- This repo's `CLAUDE.md` and the workspace's rules: Conventional Commits, no
+- This repo's `AGENTS.md` and the workspace's rules: Conventional Commits, no
   tooling trailers, the branch from `origin/main` with the issue's name (the
   same in every repo of the change), the checks this repo runs locally. In
   a worktree too, the branch comes from origin. Is it there already, as for
@@ -231,7 +231,7 @@ GitHub, below), move it to Blocked, report (step 6), and stop (step 7).
   it is opened from a file (Text for GitHub, below). Step 5 marks it ready,
   or says why it stays a draft.
 - **A change to this repo's `.claude/`** is the operator's to commit (the
-  workspace's `CLAUDE.md`, Claude Code plugins), so the session neither edits
+  workspace's `AGENTS.md`, Claude Code plugins), so the session neither edits
   nor commits it, and does not try. It writes the new version outside the
   repo, in its scratch directory, and diffs it into a patch that `git apply`
   takes as is (a new file: `/dev/null` and `--label /dev/null` first):
@@ -256,7 +256,7 @@ GitHub, below), move it to Blocked, report (step 6), and stop (step 7).
   ```
 - **In a repo that carries agent-skills**, its skills lead the work. A repo
   carries it when its `.claude/settings.json` enables
-  `agent-skills@0xc0-labs` and its root `CLAUDE.md` says so. Inside the
+  `agent-skills@0xc0-labs` and its root `AGENTS.md` says so. Inside the
   issue, the plugin's skills plan, write and review the change, and this
   skill is the frame around that work: this repo only;
   the issue as the contract; the org's commit, branch and draft-PR rules;
@@ -308,11 +308,11 @@ GitHub, below), move it to Blocked, report (step 6), and stop (step 7).
      names the skills its design followed. The review (point 6) checks the
      diff against the same skills.
   3c. **A change to what a person sees.** A screen, a component, a style
-     sheet, a text on screen: where a repo's front is, its `CLAUDE.md`
+     sheet, a text on screen: where a repo's front is, its `AGENTS.md`
      says. Before the first file change of that build the session loads
      `agent-skills:frontend-ui-engineering`. Before the review (point 6) it
      loads `agent-skills:browser-testing-with-devtools` and looks at every
-     screen the change touches, served as the repo's `CLAUDE.md` says: at
+     screen the change touches, served as the repo's `AGENTS.md` says: at
      the widths the issue names (or, when it names none, a 1440, a 1280 and
      a 360 px window), in both themes where the front has two, with the
      console clean. It compares what it sees with the issue's composition,
@@ -332,7 +332,7 @@ GitHub, below), move it to Blocked, report (step 6), and stop (step 7).
        has the means.
   4. **Five skills yield to the org's rules**, and the repo's settings deny
      them (`Skill(agent-skills:<skill>)`): `git-workflow-and-versioning`
-     (commits, branches and PRs are the workspace's `CLAUDE.md`),
+     (commits, branches and PRs are the workspace's `AGENTS.md`),
      `ci-cd-and-automation` (every workflow lives in `.github`: a
      `Needs:`), `constraint-driven-development` (it interviews the operator
      and writes a `CONSTRAINTS.md`), `documentation-and-adrs` (decisions
@@ -427,7 +427,7 @@ no other way, through the API or through another session.
 ### What it waits on
 
 A downstream change is not merged until the upstream one is applied (the
-workspace's `CLAUDE.md`), and siblings merge in their order: a green PR
+workspace's `AGENTS.md`), and siblings merge in their order: a green PR
 that may merge only after another change lands is not ready yet. Right
 before marking it, the session reads again what it waits on:
 

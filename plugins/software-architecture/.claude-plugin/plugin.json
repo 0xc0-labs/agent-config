@@ -1,7 +1,7 @@
 {
   "name": "software-architecture",
   "description": "Hexagonal architecture, domain-driven design and REST API design for application code",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "sergioaten"
   }

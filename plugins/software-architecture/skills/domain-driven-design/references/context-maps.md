@@ -29,7 +29,7 @@ Org convention; no source decides these:
   (its anticorruption layer) that turns the backend's documents into its own
   types; components never see the backend's generated types.
 - **Shared code across repos** is a versioned package in
-  `0xc0-labs/packages` (workspace `CLAUDE.md`). A package that carries a
+  `0xc0-labs/packages` (workspace `AGENTS.md`). A package that carries a
   domain model is a Shared Kernel: keep it small, change it by agreement,
   and prefer copying a value object over sharing an aggregate.
 - **Third-party APIs** (payments, email, analytics) are upstream with no

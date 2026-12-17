@@ -1,4 +1,4 @@
-# Codex in claude-config
+# claude-config
 
 Read `README.md` for the marketplace layout, plugin version rules and
 hook tests. Check the relevant skill or hook under `plugins/` before editing.
