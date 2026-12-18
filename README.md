@@ -2,6 +2,8 @@
 
 Claude Code marketplace and plugin for the `0xc0-labs` organization.
 
+See [Scheduler](codex-plugins/scheduler/README.md) for native Codex timers.
+
 ```
 .claude-plugin/marketplace.json   the marketplace
 plugins/0xc0/                  the plugin
