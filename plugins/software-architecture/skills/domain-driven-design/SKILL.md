@@ -133,11 +133,26 @@ building block; Vernon does.
 
 ### Repositories
 
-One per aggregate root, with a collection-like interface in the domain's
-terms; the implementation is an adapter [Evans 2003, ch. 6; Vernon 2013,
-ch. 12]. The repository maps a stored document or row to the aggregate and
-back, and is the only code that knows the collection's or table's name.
-See the `hexagonal-architecture` skill for ports and adapters.
+A repository represents a collection of aggregate roots in domain terms
+[Evans 2003, ch. 6; Vernon 2013, ch. 12]. Reserve `Repository` for a port
+that loads and persists whole aggregates through their roots. For example,
+`SessionRepository` loads a session with its attendees so `Session.book`
+can enforce capacity, then saves the session as a unit. Expose only the
+operations the model needs. The adapter maps between rows and roots.
+
+Our naming convention follows the contract, even when several ports share
+a database. Use these examples when designing or revisiting a port. Existing
+names need no blanket migration.
+
+| What the caller needs | Example port |
+|---|---|
+| A projection such as a count or summary | `BookingCounts` or `UsageQueries` |
+| An append-only history of usage entries | `UsageLedger` |
+| Storage and retrieval of records without aggregate behaviour | `CheckpointStore` |
+| An external engine to start work or report its status | `RunEngine` |
+
+See [hexagonal architecture](../hexagonal-architecture/SKILL.md#naming-use-cases)
+for how operations depend on these ports.
 
 ## The model and the store that keeps it
 
@@ -182,8 +197,9 @@ These apply the sources above to the store behind the domain (org convention).
 - [ ] Every invariant is enforced inside one aggregate method.
 - [ ] Aggregates reference each other by id; one aggregate per transaction.
 - [ ] Value objects are immutable and validated on creation.
-- [ ] Repositories exist only for aggregate roots and return whole
-      aggregates.
+- [ ] For each `Repository`, identify the root and the invariant preserved
+      on a load and save. Check that projections, ledger entries, records
+      and engine calls have ports named for those contracts.
 - [ ] No framework or CMS import under the domain folder.
 - [ ] Events are past tense, immutable, and dispatched after commit.
 

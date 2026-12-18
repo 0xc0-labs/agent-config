@@ -60,6 +60,27 @@ framework object or a database row [Martin 2017, ch. 22]. A type that a
 framework or a CMS generates from its schema is the outside's shape: map it in
 the adapter.
 
+## Naming use cases
+
+Our convention is to give each independent application operation a verb
+name and its own callable or single-purpose class. Split a service when
+operations need different ports, enforce different policies or make tests
+set up unrelated collaborators. Keep steps that only support one operation
+as helpers. Apply this when changing a boundary, without a bulk rename.
+
+For example, split `BookingService` into `BookSession` and `GetSlotCount`.
+The first checks capacity and writes a booking. The second reports the
+count even when the slot is full. At composition, give each operation only
+the ports it uses, even when one adapter implements several of them.
+
+```ts
+const bookSession = makeBookSession({ counts: store, bookings: store, clock, ids });
+const getSlotCount = makeGetSlotCount({ counts: store });
+```
+
+See [DDD on repositories](../domain-driven-design/SKILL.md#repositories)
+for naming driven ports.
+
 ## Where the framework sits
 
 Frameworks, the web and the database are details at the edge [Martin 2017,
@@ -70,7 +91,7 @@ ch. 30–32].
   Its request-scoped helpers (cookies, headers, redirects, cache
   invalidation) stay there.
 - **A CMS or backend framework** is two things. Its in-process data API is a
-  **driven** adapter behind a repository port. Its hooks and custom endpoints
+  **driven** adapter behind application ports. Its hooks and custom endpoints
   are **driving** adapters that call use cases. A rule that must hold however
   the data is written (an admin UI, a generated API, an in-process call) is
   enforced where all of them pass: a write hook or validator calling the
@@ -94,10 +115,11 @@ src/
     domain/                 # entities, value objects, rules; no imports from outside src/bookings
     application/            # use cases + the ports they declare
       book-session.ts
+      get-slot-count.ts
       ports.ts
     adapters/
-      sql-booking-repository.ts
-      in-memory-booking-repository.ts
+      sql-booking-store.ts
+      in-memory-booking-store.ts
   composition.ts            # composition root: wires adapters to use cases
 ```
 
@@ -108,31 +130,48 @@ Not `controllers/ services/ repositories/` at the top: that layout screams
 
 ```ts
 // bookings/application/ports.ts
-export interface BookingRepository {
+export interface BookingCounts {
   countForSlot(tenantId: string, slotId: string): Promise<number>;
+}
+export interface BookingWriter {
   save(tenantId: string, booking: Booking): Promise<void>;
 }
 export interface Clock { now(): Date }
 
+export interface IdGenerator { next(): string }
+
+// bookings/application/get-slot-count.ts
+export function makeGetSlotCount(deps: { counts: BookingCounts }) {
+  return (tenantId: string, slotId: string) => deps.counts.countForSlot(tenantId, slotId);
+}
+
 // bookings/application/book-session.ts
-export function makeBookSession(deps: { bookings: BookingRepository; clock: Clock }) {
+export function makeBookSession(deps: {
+  counts: BookingCounts;
+  bookings: BookingWriter;
+  clock: Clock;
+  ids: IdGenerator;
+}) {
   return async (cmd: BookSessionCommand): Promise<BookSessionResult> => {
-    const taken = await deps.bookings.countForSlot(cmd.tenantId, cmd.slotId);
+    const taken = await deps.counts.countForSlot(cmd.tenantId, cmd.slotId);
     if (taken >= cmd.capacity) return { ok: false, reason: "slot-full" };
-    const booking = Booking.create(cmd, deps.clock.now());
+    const booking = Booking.create({ ...cmd, id: deps.ids.next() }, deps.clock.now());
     await deps.bookings.save(cmd.tenantId, booking);
     return { ok: true, bookingId: booking.id };
   };
 }
 ```
 
-The full example — a store adapter, an HTTP handler, composition root and
+The full booking example — a store adapter, an HTTP handler, composition root and
 tests — is in [references/example.md](references/example.md).
 
 ## Testing through the ports
 
 - Test use cases by calling the driving port with in-memory driven adapters.
   No web server, no database [Cockburn 2005; Martin 2011].
+  Call `GetSlotCount` with a count fake alone and check the tenant, slot and
+  returned count. For `BookSession`, assert that a full slot rejects the
+  booking and leaves the writer untouched.
 - Each driven adapter gets its own integration test against the real
   technology (the real store with a test database), checking it honours
   the port's contract. Run the same contract suite against the fake and the
@@ -146,7 +185,7 @@ tests — is in [references/example.md](references/example.md).
 
 - **The port mirrors the tool.** `StorePort.find(collection, where)` is the
   store's API with a new name. A port speaks the application's language:
-  `bookings.countForSlot(...)`.
+  `counts.countForSlot(...)`.
 - **A use case imports a framework.** An import of a web framework, a CMS
   SDK or a request helper under `application/` or `domain/`. Lint it: a rule
   per folder that forbids those imports.
@@ -156,7 +195,7 @@ tests — is in [references/example.md](references/example.md).
   calling the use case: the rule is now skipped by every other driver.
 - **Hexagon for nothing.** Ports, adapters and a composition root around a
   page that renders what a CMS returns. See "Decide first".
-- **Wiring everywhere.** `new SqlBookingRepository()` inside a use case
+- **Wiring everywhere.** `new SqlBookingStore()` inside a use case
   or a component; only the composition root constructs adapters.
 - **One port per table.** Ports follow what a use case needs, not the
   schema.
@@ -166,6 +205,8 @@ tests — is in [references/example.md](references/example.md).
 - [ ] The decision table says this code has an inside worth protecting.
 - [ ] Nothing under `domain/` or `application/` imports a framework, a CMS or
       database SDK or a UI library, or reads `process.env`.
+- [ ] Trace each independent verb from its adapter to a directly testable
+      callable or class. Check its injected ports against what it calls.
 - [ ] Every driven port is an interface declared by the application.
 - [ ] HTTP handlers, form actions, CMS hooks and endpoints parse, call one use
       case, map the result; no business rule.
