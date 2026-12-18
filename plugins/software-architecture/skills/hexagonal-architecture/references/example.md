@@ -34,8 +34,10 @@ export class InvalidBooking extends Error {
 // src/bookings/application/ports.ts
 import type { Booking } from "../domain/booking";
 
-export interface BookingRepository {
+export interface BookingCounts {
   countForSlot(tenantId: string, slotId: string): Promise<number>;
+}
+export interface BookingWriter {
   save(tenantId: string, booking: Booking): Promise<void>;
 }
 export interface Clock { now(): Date }
@@ -45,7 +47,7 @@ export interface IdGenerator { next(): string }
 ```ts
 // src/bookings/application/book-session.ts
 import { Booking } from "../domain/booking";
-import type { BookingRepository, Clock, IdGenerator } from "./ports";
+import type { BookingCounts, BookingWriter, Clock, IdGenerator } from "./ports";
 
 export type BookSessionCommand = {
   tenantId: string;
@@ -58,12 +60,13 @@ export type BookSessionResult =
   | { ok: false; reason: "slot-full" };
 
 export function makeBookSession(deps: {
-  bookings: BookingRepository;
+  counts: BookingCounts;
+  bookings: BookingWriter;
   clock: Clock;
   ids: IdGenerator;
 }) {
   return async (cmd: BookSessionCommand): Promise<BookSessionResult> => {
-    const taken = await deps.bookings.countForSlot(cmd.tenantId, cmd.slotId);
+    const taken = await deps.counts.countForSlot(cmd.tenantId, cmd.slotId);
     if (taken >= cmd.capacity) return { ok: false, reason: "slot-full" };
     const booking = Booking.create(
       { id: deps.ids.next(), slotId: cmd.slotId, email: cmd.email },
@@ -83,15 +86,15 @@ the adapter picks the mechanism.
 ## Driven adapters (outside)
 
 ```ts
-// src/bookings/adapters/sql-booking-repository.ts
-import type { BookingRepository } from "../application/ports";
+// src/bookings/adapters/sql-booking-store.ts
+import type { BookingCounts, BookingWriter } from "../application/ports";
 import type { Booking } from "../domain/booking";
 
 export interface SqlClient {
   query<T>(text: string, params: readonly unknown[]): Promise<T[]>;
 }
 
-export class SqlBookingRepository implements BookingRepository {
+export class SqlBookingStore implements BookingCounts, BookingWriter {
   constructor(private readonly db: SqlClient) {}
 
   async countForSlot(tenantId: string, slotId: string): Promise<number> {
@@ -112,11 +115,11 @@ export class SqlBookingRepository implements BookingRepository {
 ```
 
 ```ts
-// src/bookings/adapters/in-memory-booking-repository.ts
-import type { BookingRepository } from "../application/ports";
+// src/bookings/adapters/in-memory-booking-store.ts
+import type { BookingCounts, BookingWriter } from "../application/ports";
 import type { Booking } from "../domain/booking";
 
-export class InMemoryBookingRepository implements BookingRepository {
+export class InMemoryBookingStore implements BookingCounts, BookingWriter {
   private readonly rows: { tenantId: string; booking: Booking }[] = [];
 
   async countForSlot(tenantId: string, slotId: string) {
@@ -133,12 +136,14 @@ export class InMemoryBookingRepository implements BookingRepository {
 ```ts
 // src/composition.ts
 import { makeBookSession } from "./bookings/application/book-session";
-import { SqlBookingRepository } from "./bookings/adapters/sql-booking-repository";
+import { SqlBookingStore } from "./bookings/adapters/sql-booking-store";
 import { db } from "./db";
 
 export function bookSession() {
+  const store = new SqlBookingStore(db);
   return makeBookSession({
-    bookings: new SqlBookingRepository(db),
+    counts: store,
+    bookings: store,
     clock: { now: () => new Date() },
     ids: { next: () => crypto.randomUUID() },
   });
@@ -189,7 +194,7 @@ HTTP handler.
 ```ts
 // src/bookings/application/book-session.test.ts
 import { makeBookSession } from "./book-session";
-import { InMemoryBookingRepository } from "../adapters/in-memory-booking-repository";
+import { InMemoryBookingStore } from "../adapters/in-memory-booking-store";
 
 const fixed = { now: () => new Date("2026-01-01T10:00:00Z") };
 let n = 0;
@@ -197,15 +202,18 @@ const ids = { next: () => `b-${++n}` };
 
 describe("book session", () => {
   it("refuses a booking once the slot is full", async () => {
-    const book = makeBookSession({ bookings: new InMemoryBookingRepository(), clock: fixed, ids });
+    const store = new InMemoryBookingStore();
+    const book = makeBookSession({ counts: store, bookings: store, clock: fixed, ids });
     const cmd = { tenantId: "t1", slotId: "s1", capacity: 1, email: "a@b.c" };
 
     expect(await book(cmd)).toMatchObject({ ok: true });
     expect(await book(cmd)).toEqual({ ok: false, reason: "slot-full" });
+    expect(await store.countForSlot(cmd.tenantId, cmd.slotId)).toBe(1);
   });
 
   it("counts seats per tenant", async () => {
-    const book = makeBookSession({ bookings: new InMemoryBookingRepository(), clock: fixed, ids });
+    const store = new InMemoryBookingStore();
+    const book = makeBookSession({ counts: store, bookings: store, clock: fixed, ids });
     await book({ tenantId: "t1", slotId: "s1", capacity: 1, email: "a@b.c" });
 
     expect(await book({ tenantId: "t2", slotId: "s1", capacity: 1, email: "a@b.c" }))
@@ -214,6 +222,6 @@ describe("book session", () => {
 });
 ```
 
-A contract suite — a function taking a factory of `BookingRepository` and
-running the same cases — runs once with `InMemoryBookingRepository` and once
-with `SqlBookingRepository` against a test database.
+A contract suite — a function taking a factory of `BookingCounts & BookingWriter` and
+running the same cases — runs once with `InMemoryBookingStore` and once
+with `SqlBookingStore` against a test database.
