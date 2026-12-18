@@ -1,0 +1,6 @@
+{
+  "name": "scheduler",
+  "version": "0.1.0",
+  "description": "Preview and queue bounded local prompts for the current Codex thread.",
+  "skills": "./skills/"
+}
