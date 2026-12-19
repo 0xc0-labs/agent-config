@@ -167,6 +167,8 @@ class Proxy:
         status, *lines = bytes(header).splitlines()
         fields = {k.lower(): v.strip() for k, _, v in (line.partition(b":") for line in lines)}
         guid = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        # RFC 6455 §4.2.2 requires SHA-1 for protocol negotiation only.
+        # nosemgrep: python.lang.security.insecure-hash-algorithm-sha1
         accept = base64.b64encode(hashlib.sha1(key + guid, usedforsecurity=False).digest())
         if (status.split()[:2] != [b"HTTP/1.1", b"101"]
                 or fields.get(b"upgrade", b"").lower() != b"websocket"
