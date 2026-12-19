@@ -1,7 +1,11 @@
-"""Preview or queue a bounded series of messages to an existing Codex thread."""
+"""Preview or queue a series of messages to an existing Codex thread."""
 
 import argparse
+import base64
 import fcntl
+import hashlib
+import json
+import socket
 import os
 import resource
 import re
@@ -119,23 +123,155 @@ class Cancelled(Exception):
     pass
 
 
+class Proxy:
+    """One short WebSocket exchange over the local Codex proxy's stdio."""
+
+    def __init__(self, stream, deadline):
+        self.stream = stream
+        self.deadline = deadline
+        self.budget = 1024 * 1024
+
+    def limit(self):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError
+        self.stream.settimeout(remaining)
+
+    def read(self, size):
+        if size > self.budget:
+            raise ValueError
+        self.budget -= size
+        data = bytearray()
+        while len(data) < size:
+            self.limit()
+            chunk = self.stream.recv(size - len(data))
+            if not chunk:
+                raise EOFError
+            data.extend(chunk)
+        return bytes(data)
+
+    def write(self, data):
+        self.limit()
+        self.stream.sendall(data)
+
+    def connect(self):
+        key = base64.b64encode(os.urandom(16))
+        self.write(b"GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n"
+                   b"Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+                   b"Sec-WebSocket-Key: " + key + b"\r\n\r\n")
+        header = bytearray()
+        while not header.endswith(b"\r\n\r\n"):
+            if len(header) >= 8192:
+                raise ValueError
+            header.extend(self.read(1))
+        status, *lines = bytes(header).splitlines()
+        fields = {k.lower(): v.strip() for k, _, v in (line.partition(b":") for line in lines)}
+        guid = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        accept = base64.b64encode(hashlib.sha1(key + guid, usedforsecurity=False).digest())
+        if (status.split()[:2] != [b"HTTP/1.1", b"101"]
+                or fields.get(b"upgrade", b"").lower() != b"websocket"
+                or fields.get(b"connection", b"").lower() != b"upgrade"
+                or fields.get(b"sec-websocket-accept") != accept):
+            raise ValueError
+
+    def send(self, payload, opcode=1):
+        mask = os.urandom(4)
+        size = len(payload)
+        length = bytes([128 + size]) if size < 126 else b"\xfe" + size.to_bytes(2)
+        masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+        self.write(bytes([128 + opcode]) + length + mask + masked)
+
+    def call(self, identifier, method, params):
+        request = {"method": method, "params": params}
+        if identifier is not None:
+            request["id"] = identifier
+        self.send(json.dumps(request).encode())
+        if identifier is None:
+            return
+        while True:
+            frame, size = self.read(2)
+            if frame == 0x89 and size < 126:
+                self.send(self.read(size), 10)
+                continue
+            if frame != 0x81 or size >= 128:
+                raise ValueError
+            if size >= 126:
+                size = int.from_bytes(self.read(2 if size == 126 else 8))
+            reply = json.loads(self.read(size).decode())
+            if "id" not in reply and "method" in reply:
+                continue
+            if reply["id"] != identifier or "error" in reply or "method" in reply:
+                raise ValueError
+            return reply["result"]
+
+
+def thread_status(thread, timeout=5):
+    try:
+        deadline = time.monotonic() + timeout
+        client, child = socket.socketpair()
+        with client, child:
+            with subprocess.Popen(["codex", "app-server", "proxy"], stdin=child,
+                                  stdout=child, stderr=subprocess.DEVNULL) as process:
+                try:
+                    child.close()
+                    proxy = Proxy(client, deadline)
+                    proxy.connect()
+                    info = {"name": "scheduler", "version": "0.2.0"}
+                    if not isinstance(proxy.call(1, "initialize", {"clientInfo": info}), dict):
+                        return "unknown"
+                    proxy.call(None, "initialized", {})
+                    result = proxy.call(2, "thread/read", {"threadId": thread, "includeTurns": False})
+                    target = result["thread"]
+                    status = target["status"]["type"]
+                    if target["id"] == thread and status in ("active", "idle"):
+                        return status
+                finally:
+                    process.kill()
+    except (OSError, EOFError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
 def run(schedule, count, deliver, clock=time, update=print, cancelled=lambda: False,
-        pending=lambda: False):
-    due = schedule.next_after(clock.time())
-    while count:
-        local = datetime.fromtimestamp(due, schedule.zone).isoformat()
-        update(f"Next {local}, {count} remaining")
-        while (remaining := due - clock.time()) > 0:
-            if cancelled():
-                raise Cancelled
-            clock.sleep(min(remaining, 1))
+        pending=lambda: False, probe=None, deadline=None, due=None):
+    if due is None:
+        due = schedule.next_after(clock.time())
+    skipped = ""
+
+    def check_stop():
         if cancelled():
             raise Cancelled
-        if clock.time() < due + 60 and not pending():
-            deliver(count)
+        return deadline is not None and clock.monotonic() >= deadline
+
+    while count is None or count:
+        local = datetime.fromtimestamp(due, schedule.zone).isoformat()
+        limit = f"{count} remaining" if count is not None else "indefinite"
+        if deadline is not None:
+            limit = f"duration limited, {max(0, deadline - clock.monotonic()):.0f}s left at update"
+        update(f"Next {local}, {limit}.{skipped}")
+        while (remaining := due - clock.time()) > 0:
+            if check_stop():
+                return
+            clock.sleep(min(remaining, 1))
+        if check_stop():
+            return
+        if clock.time() >= due + 60:
+            skipped = " Skipped late tick."
+        elif pending():
+            skipped = " Skipped awaiting receipt."
         else:
-            update("Missed or unacknowledged tick skipped.")
-        count -= 1
+            status = probe() if count is None else "idle"
+            if count is None and check_stop():
+                return
+            if status != "idle":
+                skipped = " Skipped busy thread." if status == "active" else " Skipped unknown status."
+            elif count is None and clock.time() >= due + 60:
+                skipped = " Skipped late tick."
+            else:
+                deliver(count)
+                skipped = ""
+        if count is not None:
+            count -= 1
         now = max(due, clock.time())
         if isinstance(schedule, Interval):
             due += (1 + (now - due) // schedule.seconds) * schedule.seconds
@@ -178,7 +314,7 @@ def inspect_timer(thread, action, identifier):
             print(job, "active.", detail, "Waiting for receipt." if receipt.exists() else "")
 
 
-def detach(handle, state, schedule, count, thread, message):
+def detach(handle, state, schedule, count, thread, message, duration):
     # The child retains the same flock. No PID or message is written to disk.
     token = uuid4().hex
     flag = state.with_name(token + ".cancel")
@@ -191,7 +327,7 @@ def detach(handle, state, schedule, count, thread, message):
 
     def deliver(remaining):
         text = message
-        if remaining > 1:
+        if remaining is None or remaining > 1:
             nonce = uuid4().hex
             receipt.write_text(nonce)
             command = shlex.join([sys.executable, "-I", str(Path(__file__).resolve()), "ack", nonce])
@@ -199,7 +335,9 @@ def detach(handle, state, schedule, count, thread, message):
                     f"Then perform this task:\n{message}")
         queue(thread, text)
 
-    first = datetime.fromtimestamp(schedule.next_after(time.time()), schedule.zone)
+    deadline = time.monotonic() + duration if duration else None
+    due = schedule.next_after(time.time())
+    first = datetime.fromtimestamp(due, schedule.zone)
     update(f"{token} Starting for {first.isoformat()}")
     sys.stdout.flush()
     if os.fork():
@@ -214,7 +352,8 @@ def detach(handle, state, schedule, count, thread, message):
         os.closerange(handle.fileno() + 1, resource.getrlimit(resource.RLIMIT_NOFILE)[0])
         try:
             run(schedule, count, deliver, update=lambda text: update(token + " " + text),
-                cancelled=flag.exists, pending=receipt.exists)
+                cancelled=flag.exists, pending=receipt.exists,
+                probe=lambda: thread_status(thread), deadline=deadline, due=due)
         except Cancelled:
             update("Stopped on request. Check the thread for earlier submissions.")
         except Exception:
@@ -240,7 +379,12 @@ def main():
             when.add_argument("--every", help="interval such as 15m, 2h or 1d")
             when.add_argument("--cron", help="minute hour day month weekday (Sunday 0)")
             sub.add_argument("--zone", required=True, help="IANA time zone")
-            sub.add_argument("--count", type=int, default=1, help="1 to 24, default 1")
+            if name == "create":
+                limit = sub.add_mutually_exclusive_group()
+                limit.add_argument("--count", type=int, help="positive tick count, default indefinite")
+                limit.add_argument("--duration", help="elapsed limit such as 8h")
+            else:
+                sub.add_argument("--count", type=int, default=1, help="default 1, preview up to 24")
         if name in ("cancel", "ack"):
             sub.add_argument("id")
         if name in ("run", "create"):
@@ -258,7 +402,11 @@ def main():
                 return
         if args.action == "run" and args.count != 1:
             parser.error("foreground run accepts one tick. Use create for recurring delivery")
-        if not 1 <= args.count <= 24:
+        if args.action == "create":
+            if args.count is not None and args.count < 1:
+                parser.error("--count must be positive")
+            duration = Interval(args.duration, "UTC").seconds if args.duration is not None else None
+        elif not 1 <= args.count <= 24:
             parser.error("--count must be 1 to 24")
         schedule = Schedule(args.cron, args.zone) if args.cron is not None else Interval(args.every, args.zone)
         if args.action == "preview":
@@ -278,7 +426,7 @@ def main():
                 queue(thread, args.message)
 
             if args.action == "create":
-                detach(handle, state, schedule, args.count, thread, args.message)
+                detach(handle, state, schedule, args.count, thread, args.message, duration)
             else:
                 state.write_text("Foreground")
                 run(schedule, args.count, deliver)

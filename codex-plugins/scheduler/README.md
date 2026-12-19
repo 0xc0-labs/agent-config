@@ -31,6 +31,8 @@ $scheduler:schedule list
 $scheduler:schedule in 15 minutes remind me once to review CI
 $scheduler:schedule cancel 1234abcd
 $scheduler:schedule create "0 9 * * 1-5" Europe/Madrid for 5 ticks, summarize open issues
+$scheduler:loop 15m check the build until cancelled
+$scheduler:loop 15m for 8 hours, check the build
 $scheduler:loop 15m for 4 ticks, report whether this pull request passed CI
 ```
 
@@ -42,8 +44,15 @@ script. Removing the plugin does not stop a running process.
 
 ## Limits
 
-A one-off uses one slot. Recurring chat requests default to 12 slots,
-with a hard maximum of 24. Fixed intervals take 1–9999 whole minutes,
+In 0.2.0, `create` with either `--every` or `--cron` repeats until cancelled
+by default. Use `--count 1` for a one-off or a positive count for a fixed
+number of slots, including skipped slots. Alternatively `--duration 8h`
+ends recurrence at an exclusive elapsed deadline measured by the host's
+monotonic clock (which may pause during suspend). A deadline at or before
+the first tick yields no delivery. Only creation accepts duration.
+`preview` prints 1–24 times (default one) without contacting Codex.
+Foreground `run` accepts one slot only. Durations and
+fixed intervals take 1–9999 whole minutes,
 hours or days (`15m`, `2h`, `1d`). Cron uses minute (0–59), hour (0–23),
 day (1–31), month (1–12), weekday (0–7, Sunday 0 or 7) and an IANA zone.
 Each field accepts `*`, `*/n` (1–99), comma-separated numbers or one
@@ -51,7 +60,14 @@ inclusive range. Either restricted day field can match when both are
 restricted. Missing local times are skipped and repeated times fire once.
 
 Keep the machine awake. There is no restart or guaranteed resume. Missed
-ticks are never replayed. Each nonfinal delivery asks Codex to acknowledge
+ticks are never replayed. Each tick without a count requires an idle
+thread. The scheduler uses the local `codex app-server proxy` and
+`thread/read` with `includeTurns: false`. Busy, unknown and failed probes
+skip that slot and list shows the reason until the next tick. A new turn
+can start between the check and queue submission. Counted schedules keep
+their existing receipt-only behavior.
+
+Every delivery without a count requests a receipt. Each nonfinal delivery asks Codex to acknowledge
 receipt before doing the task. Until then later slots are skipped. A receipt
 confirms arrival only. A queued prompt may wait for a live session. A CLI
 warning, timeout or failure stops delivery. Check the thread before retrying.
@@ -62,7 +78,7 @@ cache stores status, locks and temporary flags and receipt IDs.
 ## Update or remove
 
 Update the local checkout or run `codex plugin marketplace upgrade 0xc0-labs`
-for a Git source. Run `codex plugin remove scheduler@0xc0-labs` followed by
+for a Git source. Run
 `codex plugin add scheduler@0xc0-labs` and start a fresh session. To uninstall,
 run only the remove command. If no other plugins use the marketplace, also
 run `codex plugin marketplace remove 0xc0-labs`.

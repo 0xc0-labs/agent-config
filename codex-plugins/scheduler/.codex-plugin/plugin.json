@@ -1,6 +1,6 @@
 {
   "name": "scheduler",
-  "version": "0.1.0",
-  "description": "Preview and queue bounded local prompts for the current Codex thread.",
+  "version": "0.2.0",
+  "description": "Preview and queue one-off or recurring local prompts for the current Codex thread.",
   "skills": "./skills/"
 }
