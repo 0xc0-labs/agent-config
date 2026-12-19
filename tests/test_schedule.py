@@ -101,6 +101,23 @@ class Delivery(unittest.TestCase):
                 self.invoke("run", "--message=x", *args)
         self.cli.assert_not_called()
 
+    def test_create_limits(self):
+        for args in [("create", "--message=x", "--duration", "0h"),
+                     ("create", "--message=x", "--count", "-1"),
+                     ("create", "--message=x", "--count", "1", "--duration", "8h"),
+                     ("run", "--message=x", "--duration", "8h"),
+                     ("preview", "--duration", "8h"), ("preview", "--count", "25")]:
+            with self.assertRaises(SystemExit):
+                self.invoke(*args)
+        self.cli.assert_not_called()
+        self.cli.return_value.stdout = b"--message --thread --resume"
+        with patch("schedule.detach") as detach:
+            for args, count, duration in [((), None, None), (("--count", "1"), 1, None),
+                                          (("--count", "32"), 32, None),
+                                          (("--duration", "8h"), None, 28800)]:
+                self.invoke("create", "--message=x", *args)
+                self.assertEqual(detach.call_args.args[3:], (count, THREAD, "x", duration))
+
     def test_preflight(self):
         with self.assertRaises(SystemExit):
             self.invoke("run", "--message=x")
@@ -135,11 +152,66 @@ class Delivery(unittest.TestCase):
             self.fail("duplicate lock succeeded")
 
 
+class Recurrence(unittest.TestCase):
+    now = 0
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def time(self):
+        return self.now
+
+    monotonic = time
+
+    def test_deadline_and_long_recurrence(self):
+        for plan in (schedule.Interval("1m", "UTC"), schedule.Schedule("* * * * *", "UTC")):
+            self.now = 0
+            sent = []
+            schedule.run(plan, None, sent.append, self, update=lambda _: None,
+                         deadline=1560, probe=lambda: "idle")
+            self.assertEqual(sent, [None] * 25)
+            self.assertEqual(self.now, 1560)
+
+    def test_stop_during_probe(self):
+        for cancel in (True, False):
+            self.now = 0
+
+            def probe():
+                self.now = 61
+                return "idle"
+
+            try:
+                schedule.run(schedule.Interval("1m", "UTC"), None, self.fail, self,
+                             update=lambda _: None, probe=probe, deadline=61,
+                             cancelled=lambda: cancel and self.now == 61)
+            except schedule.Cancelled:
+                self.assertTrue(cancel)
+            else:
+                self.assertFalse(cancel)
+
+    def test_proxy(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cli = root / "codex"
+        cli.write_text(f"#!{sys.executable} -u\n" + (ROOT / "tests/fake_proxy.py").read_text())
+        cli.chmod(0o700)
+        for mode in ("active", "idle", "error", "oversize", "hang", "unloaded", "wrong-thread"):
+            with self.subTest(mode=mode), patch.dict(os.environ, PATH=str(root), HOME=str(root),
+                                                    MODE=mode, CODEX_THREAD_ID=THREAD):
+                self.assertEqual(schedule.thread_status(THREAD, timeout=1),
+                                 mode if mode in ("active", "idle") else "unknown")
+
+
 class Detached(unittest.TestCase):
     def test_fake_cli_and_chat_lifecycle(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cli = root / "codex"
-        cli.write_text("""#!/bin/sh
+        proxy = ROOT / "tests/fake_proxy.py"
+        cli.write_text(f"""#!/bin/sh
+if [ "$1" = "app-server" ]; then
+    read MODE < "$HOME/mode"
+    export MODE
+    exec "{sys.executable}" -u "{proxy}" "$@"
+fi
 if [ "$2" = "--help" ]; then
     echo '--thread --message --resume'
 else
@@ -222,8 +294,31 @@ runpy.run_path(os.environ["ENTRY"], run_name='__main__')
         tick(1800)
         wait_for("Inactive.")
         self.assertEqual((root / "args").read_text(), "--message=" + MESSAGE)
+        tick(0)
+        mode = root / "mode"
+        mode.write_text("idle")
+        job = call(*create[:5], "--stdin").split()[1]
+        try:
+            self.assertIn(job, wait_for("indefinite"))
+            tick(900)
+            self.assertIn("Waiting for receipt", wait_for("00:30:00"))
+            tick(1800)
+            wait_for("Skipped awaiting receipt")
+            call("ack", (root / "args").read_text().split("ack ")[1].split()[0])
+            for value, status, reason in [(2700, "active", "busy"), (3600, "error", "unknown")]:
+                mode.write_text(status)
+                tick(value)
+                wait_for("Skipped " + reason)
+            self.assertEqual((root / "sent").read_text().count("sent"), 5)
+            mode.write_text("idle")
+            tick(4500)
+            self.assertIn("Waiting for receipt", wait_for("01:30:00"))
+            self.assertEqual((root / "sent").read_text().count("sent"), 6)
+        finally:
+            call("cancel", job)
+            wait_for("Inactive.")
         for path in (root / ".cache" / "codex-schedule").iterdir():
-            self.assertNotIn(MESSAGE, path.read_text())
+            self.assertNotIn("private", path.read_text())
 
 
 if __name__ == "__main__":

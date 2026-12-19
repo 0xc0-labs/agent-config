@@ -47,7 +47,7 @@ class Marketplace(unittest.TestCase):
         self.assertEqual(f"{entry['name']}@{catalog['name']}", SELECTOR)
         self.assertEqual(ROOT / entry["source"]["path"], PLUGIN)
         self.assertEqual(entry["policy"]["installation"], "AVAILABLE")
-        self.assertEqual(manifest["version"], "0.1.0")
+        self.assertEqual(manifest["version"], "0.2.0")
         for name in ("schedule", "loop"):
             skill = PLUGIN / manifest["skills"] / name
             self.assertIn(f"name: {name}\n", (skill / "SKILL.md").read_text())
