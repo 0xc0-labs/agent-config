@@ -70,8 +70,12 @@ issue link, classification, decisive evidence links, remaining criteria,
 proposed action and next trigger. Give the next full review date. Mark any
 coverage gaps and resume there before counting a review as complete.
 Require explicit authorization for external actions, including posting the
-summary on the tracking issue or editing the board. Otherwise report locally.
-An audit grants no merge authority. Merge policy stays in agent-config#98.
+summary on the tracking issue or editing the board. Honor explicit grants
+already made in this session within their scope without asking again.
+Without authorization to publish, report locally.
+
+The workspace's `AGENTS.md` governs merges. An audit grants no merge
+authority. agent-config#98 is a separate, pending proposal.
 
 ## 2. Write the contracts
 
