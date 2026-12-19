@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: The workspace session's side of how the org works. Plans a change across repos, writes a parent issue in the workspace and one sub-issue per repo as self-contained contracts ordered by "blocked by", gates each to Ready once its blockers are closed and applied, starts the repo's autopilot, has a subagent in its own worktree make the workspace's own changes, follows the reports, reviews every ready PR, weighs a shared package where code repeats across repos, and checks the whole set before calling it done. Use for any change that touches more than one repo, or to hand a repo work from the workspace.
+description: The workspace session's side of how the org works. Plans a change across repos, writes a parent issue in the workspace and one sub-issue per repo as self-contained contracts ordered by "blocked by", gates each to Ready once its blockers are closed and applied, starts the repo's autopilot, has a subagent in its own worktree make the workspace's own changes, follows the reports, reviews every ready PR, weighs a shared package where code repeats across repos, and checks the whole set before calling it done. Use for a backlog audit, for batch selection, for any change that touches more than one repo, or to hand a repo work from the workspace.
 ---
 
 # Orchestrating a change
@@ -25,6 +25,53 @@ downstream change waits until the upstream one is applied. Two repos that
 would get the same outcome, or a contract that would say "as in `<repo>`",
 are weighed first (Shared code, below). Layout and names are proposed and
 get the operator's yes before any issue is written.
+
+### Review the backlog before choosing a batch
+
+On an explicit audit or before choosing the next batch during active work,
+identify the scope (a repo, milestone or cross-repo outcome). Look for the
+last dated **full** review of that scope in issue reports or board history.
+If none is evident or seven days have passed, review the whole scope.
+Otherwise reuse the report and check changes since then. Honor an explicit
+request for a fresh audit. On a design pivot or milestone completion,
+recheck affected items immediately, without resetting the weekly interval.
+A wake or worker start alone triggers no audit.
+
+For a full review, page through all open issues and project items in scope
+to the last page, across all statuses. Match by issue URL and flag missing
+board entries. Batch reads and reuse evidence shared by several issues.
+For each issue, compare its acceptance criteria and latest comments with
+the current design, open and merged PRs, CI results and dependencies
+(including evidence of application or publication in step 3). Record what
+still needs proof. Age alone proves neither completion nor abandonment.
+
+Classify the work and propose the next action. Record holds separately so
+they also cover partial work.
+
+- **Superseded** — link the replacement or design decision. Only explicit
+  operator approval to retire that issue permits closure as **not planned**.
+  Completed work closes through its PR. Flag a missing closure link.
+- **Partially done** — link the criteria already met to their evidence and
+  narrow the proposed contract to the gaps. Identify any PR still in flight.
+- **Blocked** — name the dependency or decision and the event that would
+  clear it. Recheck step 3 then.
+- **Parked** — keep deferred work out of the batch and name when to revisit
+  it. Only the operator can release an operator hold.
+- **Actionable** — rank by current priority and dependency order. Use steps
+  2–4 for unclaimed work that passes the gate.
+
+Flag missing or stale priorities and suggest a rank with a reason. For old
+In Progress claims, check live sessions, branches, PRs and handoff reports.
+If no work is live, confirm with the owner before proposing reassignment.
+Preserve planned waits (step 5). Never dispatch held work.
+
+Report the date, scope, coverage and counts once. For exceptions, give the
+issue link, classification, decisive evidence links, remaining criteria,
+proposed action and next trigger. Give the next full review date. Mark any
+coverage gaps and resume there before counting a review as complete.
+Require explicit authorization for external actions, including posting the
+summary on the tracking issue or editing the board. Otherwise report locally.
+An audit grants no merge authority. Merge policy stays in agent-config#98.
 
 ## 2. Write the contracts
 
@@ -124,7 +171,8 @@ another issue touching the same thing. How:
 
 ## 3. Gate to Ready
 
-A sub-issue turns Ready only when both hold:
+Keep operator holds in place through every recheck. An unheld sub-issue
+turns Ready only when both hold:
 
 - its contract is complete (every section above, nothing to guess);
 - every issue blocking it is closed **and applied**: for `.github`,
