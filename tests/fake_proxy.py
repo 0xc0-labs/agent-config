@@ -54,4 +54,6 @@ elif mode == "oversize":
     write(b"\x81\x7f" + (2**32).to_bytes(8, "big"))
 else:
     target = {"id": read["params"]["threadId"], "status": {"type": mode}, "preview": "private" * 25}
+    if mode == "wrong-thread":
+        target.update(id="other", status={"type": "idle"})
     reply({"id": read["id"], "result": {"thread": target}})

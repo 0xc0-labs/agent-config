@@ -194,7 +194,7 @@ class Recurrence(unittest.TestCase):
         cli = root / "codex"
         cli.write_text(f"#!{sys.executable} -u\n" + (ROOT / "tests/fake_proxy.py").read_text())
         cli.chmod(0o700)
-        for mode in ("active", "idle", "error", "oversize", "hang", "unloaded"):
+        for mode in ("active", "idle", "error", "oversize", "hang", "unloaded", "wrong-thread"):
             with self.subTest(mode=mode), patch.dict(os.environ, PATH=str(root), HOME=str(root),
                                                     MODE=mode, CODEX_THREAD_ID=THREAD):
                 self.assertEqual(schedule.thread_status(THREAD, timeout=1),
@@ -301,7 +301,7 @@ runpy.run_path(os.environ["ENTRY"], run_name='__main__')
         try:
             self.assertIn(job, wait_for("indefinite"))
             tick(900)
-            wait_for("Waiting for receipt")
+            self.assertIn("Waiting for receipt", wait_for("00:30:00"))
             tick(1800)
             wait_for("Skipped awaiting receipt")
             call("ack", (root / "args").read_text().split("ack ")[1].split()[0])
@@ -312,13 +312,13 @@ runpy.run_path(os.environ["ENTRY"], run_name='__main__')
             self.assertEqual((root / "sent").read_text().count("sent"), 5)
             mode.write_text("idle")
             tick(4500)
-            wait_for("Waiting for receipt")
+            self.assertIn("Waiting for receipt", wait_for("01:30:00"))
             self.assertEqual((root / "sent").read_text().count("sent"), 6)
         finally:
             call("cancel", job)
             wait_for("Inactive.")
         for path in (root / ".cache" / "codex-schedule").iterdir():
-            self.assertNotIn(MESSAGE, path.read_text())
+            self.assertNotIn("private", path.read_text())
 
 
 if __name__ == "__main__":

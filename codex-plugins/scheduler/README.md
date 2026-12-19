@@ -80,7 +80,7 @@ cache stores status, locks and temporary flags and receipt IDs.
 Update the local checkout or run `codex plugin marketplace upgrade 0xc0-labs`
 for a Git source. Run
 `codex plugin add scheduler@0xc0-labs` and start a fresh session. To uninstall,
-run only the remove command. If no other plugins use the marketplace, also
+run `codex plugin remove scheduler@0xc0-labs`. If no other plugins use the marketplace, also
 run `codex plugin marketplace remove 0xc0-labs`.
 
 ## Tests
