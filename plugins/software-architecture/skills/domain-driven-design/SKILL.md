@@ -1,6 +1,6 @@
 ---
 name: domain-driven-design
-description: Domain-Driven Design for application code — strategic (bounded contexts, ubiquitous language, context maps) and tactical (entities, value objects, aggregates and their invariants, domain events, repositories), how the model relates to the store that keeps it, and when it is overkill. Use when a session models business rules, splits a system into contexts, names domain concepts, designs or reviews an aggregate, or decides whether DDD is worth it for a repo.
+description: Domain-Driven Design for application code — strategic (bounded contexts, ubiquitous language, context maps) and tactical (entities, value objects, aggregates and their invariants, domain events, repositories), how the model relates to the store that keeps it, and when it is overkill. Use when a session models business rules, splits a system into contexts, names domain concepts, designs or reviews an aggregate, or decides whether DDD is worth it for a repo. Covers placing domain boundaries in growing frontend and backend repositories.
 ---
 
 # Domain-Driven Design
@@ -8,6 +8,8 @@ description: Domain-Driven Design for application code — strategic (bounded co
 Model the business in code, in the business's own words, and draw explicit
 lines where those words change meaning [Evans 2003, ch. 2 and 14]. Source
 keys in brackets resolve in [references/sources.md](references/sources.md).
+
+For a worked Orders example, see [frontend and backend layouts](../hexagonal-architecture/references/application-layouts.md) and [how DDD fits with Onion Architecture, ports and adapters, and SOLID](../hexagonal-architecture/references/design-review.md).
 
 ## Decide first
 

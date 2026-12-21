@@ -1,6 +1,6 @@
 ---
 name: rest-api-design
-description: Designing and reviewing HTTP APIs — resources and URIs, method semantics (safe, idempotent), status codes, errors as application/problem+json (RFC 9457), pagination, filtering and sorting, versioning, Idempotency-Key for unsafe retries, ETags and conditional requests, OpenAPI 3.1 as the contract — and how an endpoint we write follows it while an API a framework generates is consumed as it is. Use when a session designs, implements or reviews an HTTP endpoint or an OpenAPI document.
+description: Designing and reviewing HTTP APIs — resources and URIs, method semantics (safe, idempotent), status codes, errors as application/problem+json (RFC 9457), pagination, filtering and sorting, versioning, Idempotency-Key for unsafe retries, ETags and conditional requests, OpenAPI 3.1 as the contract — and how an endpoint we write follows it while an API a framework generates is consumed as it is. Use when a session designs, implements or reviews an HTTP endpoint or an OpenAPI document. Covers HTTP contracts, endpoint adapters, and API mapping in capability-based frontend and backend layouts.
 ---
 
 # REST API design
@@ -9,6 +9,8 @@ RFCs decide what HTTP means; the Zalando and Microsoft guidelines are
 conventions on top, and they sometimes disagree. Where they do, this skill
 says so and picks one. Where nothing decides, it says "no standard decides
 this". Source keys resolve in [references/sources.md](references/sources.md).
+
+See [frontend and backend layouts](../hexagonal-architecture/references/application-layouts.md) for contract ownership, HTTP mapping, and the tests on both sides.
 
 ## First: is the API generated, or ours?
 
