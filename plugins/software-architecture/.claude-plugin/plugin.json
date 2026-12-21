@@ -1,7 +1,7 @@
 {
   "name": "software-architecture",
-  "description": "Hexagonal architecture, domain-driven design and REST API design for application code",
-  "version": "0.3.0",
+  "description": "Frontend and backend organization with Hexagonal Architecture, Onion Architecture, DDD, SOLID and REST API design",
+  "version": "0.4.0",
   "author": {
     "name": "sergioaten"
   }

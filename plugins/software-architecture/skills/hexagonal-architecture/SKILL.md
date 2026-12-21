@@ -1,6 +1,6 @@
 ---
 name: hexagonal-architecture
-description: Ports and adapters for application code — the dependency rule, where frameworks and data stores sit (at the edge, behind adapters), testing through the ports, a folder layout that names the domain, and when not to use it at all. Use when a session designs, structures or reviews application code that holds business rules, or decides whether a codebase needs that structure.
+description: Ports and adapters for application code — the dependency rule, where frameworks and data stores sit (at the edge, behind adapters), testing through the ports, a folder layout that names the domain, and when not to use it at all. Use when a session designs, structures or reviews application code that holds business rules, or decides whether a codebase needs that structure. Covers small and growing frontend and backend layouts, change locality, Onion Architecture and SOLID review.
 ---
 
 # Hexagonal architecture (ports and adapters)
@@ -10,6 +10,11 @@ called or where data lives. Everything outside talks to them through a
 **port**, and each technology plugs into a port through an **adapter**
 [Cockburn 2005]. Source keys in brackets resolve in
 [references/sources.md](references/sources.md).
+
+For repository setup or a change that keeps touching unrelated code, use
+[frontend and backend layouts](references/application-layouts.md). Use
+[Onion Architecture, Hexagonal Architecture, DDD and SOLID](references/design-review.md)
+to review the boundaries and the dependencies in the same example.
 
 ## Decide first
 
@@ -100,31 +105,6 @@ ch. 30–32].
   explicit argument of every port method that reads or writes tenant data,
   never ambient state the inside reaches for (org convention; no source
   decides this).
-
-## Folder layout: let it scream
-
-The top level names what the system does, not the framework it uses
-[Martin 2011; Martin 2017, ch. 21]. Where a framework fixes a folder for
-routes, keep it thin and put the rest beside it.
-
-```text
-src/
-  routes/                   # the framework's fixed routing folder: driving adapters only
-    bookings.ts
-  bookings/                 # one capability = one folder
-    domain/                 # entities, value objects, rules; no imports from outside src/bookings
-    application/            # use cases + the ports they declare
-      book-session.ts
-      get-slot-count.ts
-      ports.ts
-    adapters/
-      sql-booking-store.ts
-      in-memory-booking-store.ts
-  composition.ts            # composition root: wires adapters to use cases
-```
-
-Not `controllers/ services/ repositories/` at the top: that layout screams
-"layers", and every feature is spread across all of them.
 
 ## The shape in TypeScript
 
